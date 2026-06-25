@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steel SRL — Stock de Perfiles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f0f2f5; --surface: #ffffff; --surface2: #f8f9fa;
+      --border: #e2e5e9; --border-strong: #c8cdd4;
+      --text-primary: #1a1e24; --text-secondary: #5a6270; --text-hint: #9aa0aa;
+      --accent: #1a56db; --accent-light: #eef3fd; --accent-border: #b4cafd;
+      --steel: #334155; --steel-light: #f1f5f9; --steel-border: #cbd5e1;
+      --success: #0d7f5e; --success-light: #ecfdf5; --success-border: #6ee7b7;
+      --warning: #92400e; --warning-light: #fffbeb; --warning-border: #fde68a;
+      --danger: #b91c1c; --danger-light: #fef2f2; --danger-border: #fca5a5;
+      --pending: #7c3aed; --pending-light: #f5f3ff; --pending-border: #c4b5fd;
+      --radius: 10px; --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08); --shadow-md: 0 4px 16px rgba(0,0,0,0.12);
+    }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+
+    /* TOPBAR */
+    .topbar { background: var(--steel); padding: 0 1.25rem; display: flex; align-items: center; justify-content: space-between; height: 54px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); position: sticky; top: 0; z-index: 50; }
+    .topbar-brand { display: flex; align-items: center; gap: 10px; }
+    .topbar-icon { width: 32px; height: 32px; background: var(--accent); border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+    .topbar-icon svg { width: 18px; height: 18px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .topbar-title { font-size: 14px; font-weight: 600; color: white; }
+    .topbar-sub { font-size: 11px; color: #94a3b8; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .topbar-role { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: #94a3b8; }
+    .btn-logout { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius-sm); padding: 5px 12px; font-size: 12px; color: #cbd5e1; cursor: pointer; font-family: inherit; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* PAGES */
+    .page { display: none; } .page.active { display: block; }
+    .main-wrap { max-width: 1000px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+    /* LOGIN */
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+    .login-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; width: 100%; max-width: 360px; box-shadow: var(--shadow-md); }
+    .login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; }
+    .login-logo-icon { width: 44px; height: 44px; background: var(--steel); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+    .login-logo-icon svg { width: 22px; height: 22px; stroke: white; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .login-title { font-size: 17px; font-weight: 700; }
+    .login-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .login-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+    .role-btn { border: 2px solid var(--border-strong); border-radius: var(--radius-sm); padding: 14px 8px; text-align: center; cursor: pointer; background: var(--surface); transition: all 0.12s; }
+    .role-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+    .role-btn.selected { border-color: var(--accent); background: var(--accent-light); }
+    .role-btn-icon { font-size: 22px; margin-bottom: 5px; }
+    .role-btn-label { font-size: 13px; font-weight: 600; }
+    .role-btn-sub { font-size: 11px; color: var(--text-hint); }
+    .role-btn.selected .role-btn-label { color: var(--accent); }
+
+    label { font-size: 13px; color: var(--text-secondary); display: block; margin-bottom: 5px; }
+    input[type=text], input[type=password], input[type=number] { width: 100%; padding: 9px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; color: var(--text-primary); background: var(--surface); outline: none; transition: border-color 0.15s; }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,86,219,0.1); }
+    select { padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; background: var(--surface); color: var(--text-primary); cursor: pointer; outline: none; }
+    select:focus { border-color: var(--accent); }
+    .msg-err { font-size: 12px; color: var(--danger); margin-top: 5px; display: none; }
+    .btn-primary { width: 100%; padding: 11px; background: var(--accent); color: white; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 12px; }
+    .btn-primary:hover { background: #1447c7; }
+    .btn-secondary { background: transparent; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 14px; font-size: 13px; font-family: inherit; color: var(--text-primary); cursor: pointer; }
+    .btn-danger { background: transparent; border: 1px solid var(--danger-border); border-radius: var(--radius-sm); padding: 7px 14px; font-size: 13px; font-family: inherit; color: var(--danger); cursor: pointer; }
+
+    /* CARDS */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .card-pad { padding: 1.25rem; }
+
+    /* TABS */
+    .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; overflow-x: auto; }
+    .tab { padding: 9px 16px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none; font-family: inherit; white-space: nowrap; }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* BADGES */
+    .badge-tipo { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; letter-spacing: 0.04em; }
+    .badge-UPN { background: #dbeafe; color: #1a56db; }
+    .badge-IPN { background: #ede9fe; color: #6d28d9; }
+    .badge-PW  { background: #d1fae5; color: #0d7f5e; }
+    .badge-dep { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--steel-light); color: var(--steel); }
+
+    /* FILTROS */
+    .filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 1rem; align-items: center; }
+    .filter-chip { border: 1px solid var(--border-strong); border-radius: 99px; padding: 5px 13px; font-size: 12px; font-weight: 500; cursor: pointer; background: var(--surface); color: var(--text-secondary); transition: all 0.12s; white-space: nowrap; }
+    .filter-chip:hover, .filter-chip.active { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    .search-box { flex: 1; min-width: 140px; padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 99px; font-size: 13px; font-family: inherit; outline: none; background: var(--surface); }
+    .search-box:focus { border-color: var(--accent); }
+
+    /* STOCK ROWS */
+    .stock-group { margin-bottom: 1rem; }
+    .group-header { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: var(--steel-light); border-radius: var(--radius-sm); margin-bottom: 2px; font-size: 11px; font-weight: 700; color: var(--steel); letter-spacing: 0.05em; text-transform: uppercase; }
+    .stock-row { display: grid; grid-template-columns: 110px 1fr auto; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .stock-row:last-child { border-bottom: none; }
+    .stock-row:hover { background: var(--surface2); }
+    .medida-label { display: flex; align-items: center; gap: 6px; }
+    .medida-num { font-size: 16px; font-weight: 700; }
+    .dep-label { font-size: 11px; color: var(--text-hint); margin-top: 2px; }
+
+    /* BARRA CHIPS — clickeable para ventas */
+    .barras-wrap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .barra-chip { display: inline-flex; align-items: center; gap: 5px; background: var(--surface2); border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 10px; font-size: 12.5px; color: var(--text-primary); transition: all 0.12s; }
+    .barra-chip.clickable { cursor: pointer; }
+    .barra-chip.clickable:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+    .barra-chip .cant-num { font-weight: 700; }
+    .barra-chip.cero { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+    .barra-chip.bajo .cant-num { color: var(--warning); }
+    .barra-chip.ok .cant-num { color: var(--success); }
+    .barra-chip .sell-icon { font-size: 11px; opacity: 0.6; }
+
+    /* ADMIN edit row */
+    .edit-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .btn-xs { border: none; border-radius: 4px; padding: 4px 9px; font-size: 11.5px; cursor: pointer; font-family: inherit; font-weight: 500; white-space: nowrap; }
+    .btn-xs-edit { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent-border); }
+    .btn-xs-rm   { background: var(--danger-light); color: var(--danger); border: 1px solid var(--danger-border); }
+
+    /* PENDIENTES */
+    .pending-card { background: var(--pending-light); border: 1px solid var(--pending-border); border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem; }
+    .pending-header { font-size: 12px; font-weight: 700; color: var(--pending); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .pending-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--pending-border); gap: 10px; flex-wrap: wrap; }
+    .pending-row:last-child { border-bottom: none; }
+    .pending-info { flex: 1; min-width: 0; }
+    .pending-title { font-size: 13px; font-weight: 600; }
+    .pending-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .pending-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-confirm { background: var(--success); color: white; border: none; border-radius: var(--radius-sm); padding: 7px 14px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap; }
+    .btn-reject  { background: transparent; border: 1px solid var(--danger-border); border-radius: var(--radius-sm); padding: 7px 12px; font-size: 12px; color: var(--danger); font-family: inherit; cursor: pointer; }
+    .badge-pending { display: inline-block; background: var(--pending); color: white; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 2px 8px; margin-left: 4px; }
+
+    /* MOVIMIENTOS */
+    .mov-row { display: flex; align-items: flex-start; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+    .mov-row:last-child { border-bottom: none; }
+    .mov-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+    .mov-venta   { background: var(--danger-light); color: var(--danger); }
+    .mov-ingreso { background: var(--success-light); color: var(--success); }
+    .mov-ajuste  { background: var(--warning-light); color: var(--warning); }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 200; }
+    .modal-box { background: var(--surface); border-radius: var(--radius); padding: 1.5rem; width: 92%; max-width: 400px; box-shadow: var(--shadow-md); max-height: 90vh; overflow-y: auto; }
+    .modal-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .modal-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 14px; }
+    .modal-btns { display: flex; gap: 8px; margin-top: 16px; }
+    .modal-btns button { flex: 1; padding: 10px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; }
+    .field-gap { margin-top: 12px; }
+    .inline-ok { font-size: 12px; color: var(--success); margin-top: 5px; display: none; }
+
+    /* BARRA EDITOR */
+    .bline { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; flex-wrap: wrap; }
+    .bline input[type=text]   { width: 90px; padding: 5px 8px; font-size: 13px; }
+    .bline input[type=number] { width: 60px; padding: 5px 8px; font-size: 13px; text-align: center; }
+
+    .loading { text-align: center; color: var(--text-hint); font-size: 13px; padding: 2rem 0; }
+    .empty   { text-align: center; color: var(--text-hint); font-size: 13px; padding: 2.5rem 0; }
+    footer { text-align: center; font-size: 11px; color: var(--text-hint); padding: 2rem 0 1rem; }
+
+    /* Notif badge on tab */
+    .tab-badge { display: inline-block; background: var(--pending); color: white; font-size: 10px; font-weight: 700; border-radius: 99px; padding: 1px 6px; margin-left: 5px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="page-login" class="page active">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="login-logo-icon">
+          <svg viewBox="0 0 24 24"><path d="M5 8h14M5 8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v.01a2 2 0 0 1-2 2M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/></svg>
+        </div>
+        <div>
+          <div class="login-title">Steel SRL</div>
+          <div class="login-sub">Stock de perfiles</div>
+        </div>
+      </div>
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-hint);margin-bottom:8px;">Ingresá como</div>
+      <div class="login-roles">
+        <div class="role-btn selected" id="role-stock" onclick="selectRole('stock')">
+          <div class="role-btn-icon">📦</div>
+          <div class="role-btn-label">Stock</div>
+          <div class="role-btn-sub">Editar y confirmar</div>
+        </div>
+        <div class="role-btn" id="role-ventas" onclick="selectRole('ventas')">
+          <div class="role-btn-icon">🛒</div>
+          <div class="role-btn-label">Ventas</div>
+          <div class="role-btn-sub">Ver y pedir descuento</div>
+        </div>
+      </div>
+      <label>Contraseña</label>
+      <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+      <p class="msg-err" id="err-login">Contraseña incorrecta.</p>
+      <button class="btn-primary" id="btn-login" onclick="doLogin()" disabled>Conectando...</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div id="topbar" style="display:none;">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="topbar-icon">
+        <svg viewBox="0 0 24 24"><path d="M5 8h14M5 8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v.01a2 2 0 0 1-2 2M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/></svg>
+      </div>
+      <div>
+        <div class="topbar-title">Steel SRL — Stock de Perfiles</div>
+        <div class="topbar-sub" id="topbar-sub">—</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="live-dot"></span>
+      <span class="topbar-role" id="topbar-role">—</span>
+      <button class="btn-logout" onclick="doLogout()">Salir</button>
+    </div>
+  </div>
+</div>
+
+<!-- VENTAS -->
+<div id="page-ventas" class="page">
+  <div class="main-wrap">
+    <div class="filters">
+      <input class="search-box" id="ventas-search" placeholder="Buscar perfil… ej: IPN 140" oninput="renderVentas()" />
+      <div class="filter-chip active" data-f="all"  onclick="setChip(this,'vt')">Todos</div>
+      <div class="filter-chip" data-f="UPN"  onclick="setChip(this,'vt')">UPN</div>
+      <div class="filter-chip" data-f="IPN"  onclick="setChip(this,'vt')">IPN</div>
+      <div class="filter-chip" data-f="PW"   onclick="setChip(this,'vt')">PW</div>
+      <div class="filter-chip" data-f="STEEL" onclick="setDepChip(this)">Steel</div>
+      <div class="filter-chip" data-f="RUTA7" onclick="setDepChip(this)">Ruta 7</div>
+    </div>
+    <div id="ventas-lista"><div class="loading">Cargando stock...</div></div>
+  </div>
+</div>
+
+<!-- STOCK ADMIN -->
+<div id="page-stock" class="page">
+  <div class="main-wrap">
+    <div class="tabs">
+      <button class="tab active" id="tab-btn-stock"   onclick="switchTab('tab-stock',this)">📦 Stock</button>
+      <button class="tab"        id="tab-btn-pending" onclick="switchTab('tab-pending',this)">⏳ Pendientes<span id="badge-pending" class="tab-badge" style="display:none;">0</span></button>
+      <button class="tab"        id="tab-btn-mov"     onclick="switchTab('tab-mov',this)">📋 Movimientos</button>
+      <button class="tab"        id="tab-btn-config"  onclick="switchTab('tab-config',this)">⚙️ Config</button>
+    </div>
+
+    <!-- TAB STOCK -->
+    <div id="tab-stock">
+      <div class="filters">
+        <input class="search-box" id="stock-search" placeholder="Buscar perfil…" oninput="renderStockAdmin()" />
+        <div class="filter-chip active" data-f="all" onclick="setChip(this,'st')">Todos</div>
+        <div class="filter-chip" data-f="UPN" onclick="setChip(this,'st')">UPN</div>
+        <div class="filter-chip" data-f="IPN" onclick="setChip(this,'st')">IPN</div>
+        <div class="filter-chip" data-f="PW"  onclick="setChip(this,'st')">PW</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button class="btn-secondary" onclick="abrirAgregar()">+ Agregar perfil</button>
+        <button class="btn-secondary" onclick="abrirIngreso()">📥 Registrar ingreso</button>
+      </div>
+      <div id="stock-lista"><div class="loading">Cargando...</div></div>
+    </div>
+
+    <!-- TAB PENDIENTES -->
+    <div id="tab-pending" style="display:none;">
+      <div id="pending-lista"><div class="loading">Cargando...</div></div>
+    </div>
+
+    <!-- TAB MOVIMIENTOS -->
+    <div id="tab-mov" style="display:none;">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center;">
+        <select id="filtro-mov-tipo" onchange="renderMov()">
+          <option value="all">Todos los tipos</option>
+          <option value="venta">Ventas</option>
+          <option value="ingreso">Ingresos</option>
+          <option value="ajuste">Ajustes</option>
+        </select>
+      </div>
+      <div id="mov-lista" class="card card-pad"><div class="loading">Cargando...</div></div>
+    </div>
+
+    <!-- TAB CONFIG -->
+    <div id="tab-config" style="display:none;">
+      <div class="card card-pad" style="margin-bottom:0.75rem;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Contraseña Stock</div>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="np-stock" placeholder="Nueva contraseña" />
+          <button class="btn-secondary" onclick="cambiarPass('stock')">Guardar</button>
+        </div>
+        <p class="inline-ok" id="ok-stock">✓ Guardada.</p>
+      </div>
+      <div class="card card-pad" style="margin-bottom:0.75rem;">
+        <div style="font-size:13px;font-weight:600;margin-bottom:10px;">Contraseña Ventas</div>
+        <div style="display:flex;gap:8px;">
+          <input type="password" id="np-ventas" placeholder="Nueva contraseña" />
+          <button class="btn-secondary" onclick="cambiarPass('ventas')">Guardar</button>
+        </div>
+        <p class="inline-ok" id="ok-ventas">✓ Guardada.</p>
+      </div>
+      <div class="card card-pad" style="border-color:var(--danger-border);">
+        <div style="font-size:13px;font-weight:600;color:var(--danger);margin-bottom:6px;">⚠️ Resetear sistema</div>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Borra todo el stock y movimientos. No se puede deshacer.</p>
+        <button class="btn-danger" onclick="pedirReset()">Resetear todo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: VENDER (ventas) -->
+<div id="modal-vender" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title" id="mv-titulo">Registrar venta</div>
+    <div class="modal-sub" id="mv-sub">—</div>
+    <label>¿Cuántas barras vendés?</label>
+    <input type="number" id="mv-cant" min="1" value="1" />
+    <div class="field-gap">
+      <label>Nota / cliente (opcional)</label>
+      <input type="text" id="mv-nota" placeholder="Ej: Cliente Rodríguez" />
+    </div>
+    <p class="msg-err" id="err-mv">La cantidad debe ser al menos 1.</p>
+    <div style="background:var(--warning-light);border:1px solid var(--warning-border);border-radius:var(--radius-sm);padding:10px 12px;margin-top:12px;font-size:12px;color:var(--warning);">
+      ⏳ El descuento del stock lo confirma el encargado de stock.
+    </div>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="cerrarModal('modal-vender')">Cancelar</button>
+      <button style="flex:1;padding:10px;background:var(--accent);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;" onclick="confirmarVenta()">Enviar pedido</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR BARRAS -->
+<div id="modal-barras" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title" id="mb-titulo">Editar barras</div>
+    <div class="modal-sub">Editá las longitudes y cantidades disponibles.</div>
+    <div id="blines"></div>
+    <button class="btn-secondary" style="width:100%;margin-top:8px;" onclick="addBline()">+ Agregar longitud</button>
+    <p class="msg-err" id="err-barras">Revisá los valores.</p>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="cerrarModal('modal-barras')">Cancelar</button>
+      <button style="flex:1;padding:10px;background:var(--accent);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;" onclick="guardarBarras()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AGREGAR PERFIL -->
+<div id="modal-agregar" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title">Agregar perfil</div>
+    <div class="modal-sub">Se agrega al catálogo con stock en cero.</div>
+    <label>Tipo</label>
+    <select id="ag-tipo" style="width:100%;margin-bottom:10px;"><option>UPN</option><option>IPN</option><option>PW</option></select>
+    <div class="field-gap"><label>Medida (ej: 120, 200x26)</label><input type="text" id="ag-medida" placeholder="Ej: 120" /></div>
+    <div class="field-gap"><label>Depósito</label><select id="ag-dep" style="width:100%;"><option value="STEEL">Steel</option><option value="RUTA7">Ruta 7</option></select></div>
+    <p class="msg-err" id="err-ag">Completá tipo y medida.</p>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="cerrarModal('modal-agregar')">Cancelar</button>
+      <button style="flex:1;padding:10px;background:var(--accent);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;" onclick="confirmarAgregar()">Agregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: INGRESO -->
+<div id="modal-ingreso" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title">📥 Registrar ingreso de mercadería</div>
+    <div class="modal-sub">Seleccioná el perfil y cargá las barras que entraron.</div>
+    <label>Perfil</label>
+    <select id="ing-perfil" style="width:100%;margin-bottom:10px;"></select>
+    <div class="field-gap"><label>Longitud (ej: 12m)</label><input type="text" id="ing-long" placeholder="Ej: 12m" /></div>
+    <div class="field-gap"><label>Cantidad de barras</label><input type="number" id="ing-cant" min="1" value="1" /></div>
+    <div class="field-gap"><label>Nota (opcional)</label><input type="text" id="ing-nota" placeholder="Ej: Compra a proveedor X" /></div>
+    <p class="msg-err" id="err-ing">Completá perfil, longitud y cantidad.</p>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="cerrarModal('modal-ingreso')">Cancelar</button>
+      <button style="flex:1;padding:10px;background:var(--success);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;" onclick="confirmarIngreso()">Confirmar ingreso</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: RESET -->
+<div id="modal-reset" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title">⚠️ Resetear sistema</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">Se borrará <strong>todo el stock y los movimientos</strong>. No se puede deshacer.</p>
+    <input type="password" id="pin-reset" placeholder="PIN de confirmación" inputmode="numeric" maxlength="4" />
+    <p class="msg-err" id="err-reset">PIN incorrecto.</p>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="cerrarModal('modal-reset')">Cancelar</button>
+      <button style="flex:1;padding:10px;background:var(--danger);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;" onclick="confirmarReset()">Borrar todo</button>
+    </div>
+  </div>
+</div>
+
+<footer id="footer-app" style="display:none;">Steel SRL &mdash; Stock de perfiles</footer>
+
+<script type="module">
+import { initializeApp }   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, remove, onValue, push } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC_b8cCh0cXtRpVBydRoUbSmN0N1Np-Pa0",
+  authDomain: "steel-retiro.firebaseapp.com",
+  databaseURL: "https://steel-retiro-default-rtdb.firebaseio.com",
+  projectId: "steel-retiro",
+  storageBucket: "steel-retiro.firebasestorage.app",
+  messagingSenderId: "612937749463",
+  appId: "1:612937749463:web:7956237c793d32a9e3f192"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+// ── STOCK INICIAL ──────────────────────────────────────────────────────────
+const STOCK_INICIAL = {
+  "UPN-40-STEEL":       {tipo:"UPN",medida:"40",      deposito:"STEEL",barras:[{long:"6m",  cant:76}]},
+  "UPN-40-RUTA7":       {tipo:"UPN",medida:"40",      deposito:"RUTA7",barras:[{long:"6m",  cant:115}]},
+  "UPN-50-STEEL":       {tipo:"UPN",medida:"50",      deposito:"STEEL",barras:[{long:"16m", cant:27}]},
+  "UPN-80-STEEL":       {tipo:"UPN",medida:"80",      deposito:"STEEL",barras:[{long:"6m",cant:1},{long:"3m",cant:1},{long:"12m",cant:8}]},
+  "UPN-100-STEEL":      {tipo:"UPN",medida:"100",     deposito:"STEEL",barras:[{long:"9m",cant:1},{long:"2m",cant:2},{long:"95cm",cant:1},{long:"12m",cant:6}]},
+  "UPN-120-STEEL":      {tipo:"UPN",medida:"120",     deposito:"STEEL",barras:[{long:"6m",cant:1},{long:"5m",cant:1}]},
+  "UPN-120-RUTA7":      {tipo:"UPN",medida:"120",     deposito:"RUTA7",barras:[{long:"12m",cant:15}]},
+  "UPN-140-STEEL":      {tipo:"UPN",medida:"140",     deposito:"STEEL",barras:[{long:"5m",cant:1},{long:"4m",cant:1}]},
+  "UPN-140-RUTA7":      {tipo:"UPN",medida:"140",     deposito:"RUTA7",barras:[{long:"12m",cant:2}]},
+  "UPN-160-STEEL":      {tipo:"UPN",medida:"160",     deposito:"STEEL",barras:[{long:"3m",cant:1}]},
+  "UPN-160-RUTA7":      {tipo:"UPN",medida:"160",     deposito:"RUTA7",barras:[{long:"12m",cant:3}]},
+  "UPN-180-STEEL":      {tipo:"UPN",medida:"180",     deposito:"STEEL",barras:[{long:"3,3m",cant:1}]},
+  "UPN-180-RUTA7":      {tipo:"UPN",medida:"180",     deposito:"RUTA7",barras:[{long:"12m",cant:3}]},
+  "UPN-200-STEEL":      {tipo:"UPN",medida:"200",     deposito:"STEEL",barras:[{long:"3m",cant:1}]},
+  "UPN-200-RUTA7":      {tipo:"UPN",medida:"200",     deposito:"RUTA7",barras:[{long:"6m",cant:1},{long:"9m",cant:1}]},
+  "UPN-220-STEEL":      {tipo:"UPN",medida:"220",     deposito:"STEEL",barras:[{long:"3m",cant:1}]},
+  "UPN-220-RUTA7":      {tipo:"UPN",medida:"220",     deposito:"RUTA7",barras:[{long:"12m",cant:1}]},
+  "UPN-240-RUTA7":      {tipo:"UPN",medida:"240",     deposito:"RUTA7",barras:[{long:"5m",cant:1},{long:"12m",cant:1}]},
+  "UPN-300-RUTA7":      {tipo:"UPN",medida:"300",     deposito:"RUTA7",barras:[{long:"9m",cant:1}]},
+  "IPN-80-STEEL":       {tipo:"IPN",medida:"80",      deposito:"STEEL",barras:[{long:"8,5m",cant:1},{long:"4m",cant:1},{long:"2m",cant:1},{long:"12m",cant:17}]},
+  "IPN-100-STEEL":      {tipo:"IPN",medida:"100",     deposito:"STEEL",barras:[{long:"8m",cant:1},{long:"6m",cant:1},{long:"2m",cant:1},{long:"77cm",cant:1},{long:"12m",cant:5}]},
+  "IPN-120-STEEL":      {tipo:"IPN",medida:"120",     deposito:"STEEL",barras:[{long:"4m",cant:1},{long:"1,8m",cant:1}]},
+  "IPN-120-RUTA7":      {tipo:"IPN",medida:"120",     deposito:"RUTA7",barras:[{long:"8m",cant:1},{long:"6m",cant:1},{long:"12m",cant:5}]},
+  "IPN-140-STEEL":      {tipo:"IPN",medida:"140",     deposito:"STEEL",barras:[{long:"2m",cant:2},{long:"1m",cant:1}]},
+  "IPN-160-RUTA7":      {tipo:"IPN",medida:"160",     deposito:"RUTA7",barras:[{long:"4m",cant:1},{long:"12m",cant:3}]},
+  "IPN-160-STEEL":      {tipo:"IPN",medida:"160",     deposito:"STEEL",barras:[{long:"2m",cant:1},{long:"1m",cant:1},{long:"50cm",cant:1}]},
+  "IPN-180-STEEL":      {tipo:"IPN",medida:"180",     deposito:"STEEL",barras:[{long:"3m",cant:2}]},
+  "IPN-180-RUTA7":      {tipo:"IPN",medida:"180",     deposito:"RUTA7",barras:[{long:"8m",cant:1}]},
+  "IPN-200-STEEL":      {tipo:"IPN",medida:"200",     deposito:"STEEL",barras:[{long:"3m",cant:1},{long:"2,5m",cant:1}]},
+  "IPN-200-RUTA7":      {tipo:"IPN",medida:"200",     deposito:"RUTA7",barras:[{long:"6m",cant:1},{long:"4m",cant:1},{long:"12m",cant:2}]},
+  "IPN-240-STEEL":      {tipo:"IPN",medida:"240",     deposito:"STEEL",barras:[{long:"1,6m",cant:1},{long:"1,1m",cant:1}]},
+  "IPN-240-RUTA7":      {tipo:"IPN",medida:"240",     deposito:"RUTA7",barras:[{long:"6m",cant:1}]},
+  "IPN-260-STEEL":      {tipo:"IPN",medida:"260",     deposito:"STEEL",barras:[{long:"47cm",cant:1}]},
+  "PW-150x13-RUTA7":    {tipo:"PW", medida:"150x13",  deposito:"RUTA7",barras:[{long:"6m",cant:1}]},
+  "PW-150X18-RUTA7":    {tipo:"PW", medida:"150X18",  deposito:"RUTA7",barras:[{long:"12m",cant:1}]},
+  "PW-150-STEEL":       {tipo:"PW", medida:"150",     deposito:"STEEL",barras:[{long:"1,6m",cant:1}]},
+  "PW-200x15-RUTA7":    {tipo:"PW", medida:"200x15",  deposito:"RUTA7",barras:[{long:"12m",cant:1}]},
+  "PW-200x26,6-RUTA7":  {tipo:"PW", medida:"200x26,6",deposito:"RUTA7",barras:[{long:"12m",cant:4}]},
+  "PW-200-STEEL":       {tipo:"PW", medida:"200",     deposito:"STEEL",barras:[{long:"81cm",cant:1},{long:"70cm",cant:1}]},
+  "PW-250x17,9-RUTA7":  {tipo:"PW", medida:"250x17,9",deposito:"RUTA7",barras:[{long:"12m",cant:1}]},
+  "PW-260-STEEL":       {tipo:"PW", medida:"260",     deposito:"STEEL",barras:[{long:"58cm",cant:1}]},
+  "PW-300-STEEL":       {tipo:"PW", medida:"300",     deposito:"STEEL",barras:[{long:"3,2m",cant:1}]},
+  "PW-310-STEEL":       {tipo:"PW", medida:"310",     deposito:"STEEL",barras:[{long:"2,9m",cant:1},{long:"1,9m",cant:1}]},
+  "PW-530x74-RUTA7":    {tipo:"PW", medida:"530x74",  deposito:"RUTA7",barras:[{long:"12m",cant:2}]},
+};
+
+// ── ESTADO ────────────────────────────────────────────────────────────────
+let role = null;
+let stockData = {};
+let pendingData = {};
+let ftVentas = 'all', fdVentas = null, ftStock = 'all';
+let editKey = null;
+let ventaCtx = null; // {perfilKey, long, cantMax}
+let unsubStock = null, unsubPending = null;
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function ts(){ return new Date().toISOString(); }
+function fechaStr(iso){ const d=new Date(iso); return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes()); }
+function totalB(barras){ return (barras||[]).reduce((s,b)=>s+(parseInt(b.cant)||0),0); }
+
+async function fbGet(p){ const s=await get(ref(db,p)); return s.exists()?s.val():null; }
+async function fbSet(p,v){ await set(ref(db,p),v); }
+async function fbRemove(p){ await remove(ref(db,p)); }
+// Contraseñas cargadas una sola vez al inicio
+let _passStock  = 'stock123';
+let _passVentas = 'ventas123';
+let _passLoaded = false;
+
+async function cargarPasswords(){
+  const ps = await fbGet('cfg_stock/passStock');
+  const pv = await fbGet('cfg_stock/passVentas');
+  if(ps) _passStock  = ps;
+  if(pv) _passVentas = pv;
+  _passLoaded = true;
+}
+// Muestra el botón de login solo cuando las contraseñas ya están listas
+cargarPasswords().then(()=>{
+  const btn = document.getElementById('btn-login');
+  if(btn){ btn.disabled = false; btn.textContent = 'Ingresar'; }
+});
+
+function getPassStock(){ return _passStock; }
+function getPassVentas(){ return _passVentas; }
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+async function initDB(){
+  const snap = await get(ref(db,'stock_perfiles'));
+  if(!snap.exists()) await fbSet('stock_perfiles', STOCK_INICIAL);
+}
+initDB();
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────
+window.selectRole = r => {
+  role = r;
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('selected'));
+  document.getElementById('role-'+r).classList.add('selected');
+};
+window.doLogin = () => {
+  const pass = document.getElementById("login-pass").value;
+  const err  = document.getElementById("err-login");
+  if(role==="stock"  && pass===getPassStock()){ err.style.display="none"; launchApp("stock");  }
+  else if(role==="ventas" && pass===getPassVentas()){ err.style.display="none"; launchApp("ventas"); }
+  else err.style.display="block";
+  document.getElementById("login-pass").value="";
+};
+window.doLogout = () => {
+  if(unsubStock)   unsubStock();
+  if(unsubPending) unsubPending();
+  role=null;
+  document.getElementById('topbar').style.display='none';
+  document.getElementById('footer-app').style.display='none';
+  showPage('page-login');
+};
+
+function launchApp(r){
+  role = r;
+  document.getElementById('topbar').style.display='block';
+  document.getElementById('footer-app').style.display='block';
+  document.getElementById('topbar-role').textContent = r==='stock'?'📦 Stock':'🛒 Ventas';
+  const now = new Date();
+  document.getElementById('topbar-sub').textContent = now.getDate()+'/'+(now.getMonth()+1)+'/'+now.getFullYear()+' '+pad(now.getHours())+':'+pad(now.getMinutes())+' hs';
+  suscribir();
+  showPage(r==='stock'?'page-stock':'page-ventas');
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── SUSCRIPCIONES REALTIME ────────────────────────────────────────────────
+function suscribir(){
+  if(unsubStock) unsubStock();
+  unsubStock = onValue(ref(db,'stock_perfiles'), snap=>{
+    stockData = snap.exists()?snap.val():{};
+    if(role==='ventas') renderVentas();
+    else renderStockAdmin();
+  });
+  if(unsubPending) unsubPending();
+  unsubPending = onValue(ref(db,'ventas_pendientes'), snap=>{
+    pendingData = snap.exists()?snap.val():{};
+    const n = Object.keys(pendingData).length;
+    const badge = document.getElementById('badge-pending');
+    if(badge){ badge.textContent=n; badge.style.display=n?'inline-block':'none'; }
+    if(role==='stock' && document.getElementById('tab-pending').style.display!=='none') renderPending();
+  });
+}
+
+// ── FILTROS ───────────────────────────────────────────────────────────────
+window.setChip = (el, ctx) => {
+  el.closest('.filters').querySelectorAll('.filter-chip[data-f]').forEach(c=>{
+    if(['STEEL','RUTA7'].includes(c.dataset.f)) return;
+    c.classList.remove('active');
+  });
+  el.classList.add('active');
+  if(ctx==='vt'){ ftVentas=el.dataset.f; renderVentas(); }
+  else { ftStock=el.dataset.f; renderStockAdmin(); }
+};
+window.setDepChip = el => {
+  const active = el.classList.contains('active');
+  el.closest('.filters').querySelectorAll('[data-f="STEEL"],[data-f="RUTA7"]').forEach(c=>c.classList.remove('active'));
+  if(!active){ el.classList.add('active'); fdVentas=el.dataset.f; }
+  else fdVentas=null;
+  renderVentas();
+};
+
+// ── RENDER VENTAS ─────────────────────────────────────────────────────────
+window.renderVentas = () => {
+  const cont = document.getElementById('ventas-lista');
+  if(!cont) return;
+  const q = (document.getElementById('ventas-search')?.value||'').toLowerCase().trim();
+  const grupos = {UPN:[],IPN:[],PW:[]};
+  Object.entries(stockData).forEach(([k,v])=>{
+    if(ftVentas!=='all' && v.tipo!==ftVentas) return;
+    if(fdVentas && v.deposito!==fdVentas) return;
+    if(q && !(v.tipo.toLowerCase().includes(q)||String(v.medida).toLowerCase().includes(q)||(v.tipo+' '+v.medida).toLowerCase().includes(q))) return;
+    if(grupos[v.tipo]) grupos[v.tipo].push([k,v]);
+  });
+  ['UPN','IPN','PW'].forEach(t=>grupos[t].sort((a,b)=>String(a[1].medida).localeCompare(String(b[1].medida),undefined,{numeric:true})));
+
+  let html = '';
+  ['UPN','IPN','PW'].forEach(tipo=>{
+    if(!grupos[tipo].length) return;
+    html += '<div class="stock-group"><div class="card">';
+    grupos[tipo].forEach(([k,v])=>{
+      const barrasHtml = (v.barras||[]).map(b=>{
+        const c = parseInt(b.cant)||0;
+        const cls = c===0?'cero':c<=3?'bajo':'ok';
+        return `<div class="barra-chip clickable ${cls}" onclick="abrirVenta('${k}','${b.long}',${c})">
+          <span class="cant-num">${c}u</span><span style="color:var(--text-hint)">×</span><span>${b.long}</span>
+          <span class="sell-icon">🛒</span>
+        </div>`;
+      }).join('') || '<span style="font-size:12px;color:var(--text-hint);">Sin stock</span>';
+      html += `<div class="stock-row">
+        <div>
+          <div class="medida-label"><span class="badge-tipo badge-${tipo}">${tipo}</span><span class="medida-num">${v.medida}</span></div>
+          <div class="dep-label">${v.deposito==='RUTA7'?'Ruta 7':'Steel'}</div>
+        </div>
+        <div class="barras-wrap">${barrasHtml}</div>
+        <div></div>
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  cont.innerHTML = html || '<div class="empty">No hay perfiles que coincidan.</div>';
+};
+
+// ── RENDER STOCK ADMIN ────────────────────────────────────────────────────
+window.renderStockAdmin = () => {
+  const cont = document.getElementById('stock-lista');
+  if(!cont) return;
+  const q = (document.getElementById('stock-search')?.value||'').toLowerCase().trim();
+  const grupos = {UPN:[],IPN:[],PW:[]};
+  Object.entries(stockData).forEach(([k,v])=>{
+    if(ftStock!=='all' && v.tipo!==ftStock) return;
+    if(q && !(v.tipo.toLowerCase().includes(q)||String(v.medida).toLowerCase().includes(q)||(v.tipo+' '+v.medida).toLowerCase().includes(q))) return;
+    if(grupos[v.tipo]) grupos[v.tipo].push([k,v]);
+  });
+  ['UPN','IPN','PW'].forEach(t=>grupos[t].sort((a,b)=>String(a[1].medida).localeCompare(String(b[1].medida),undefined,{numeric:true})));
+
+  // Llenar select de ingreso
+  const selIng = document.getElementById('ing-perfil');
+  if(selIng){
+    const opts = Object.entries(stockData).sort((a,b)=>(a[1].tipo+a[1].medida).localeCompare(b[1].tipo+b[1].medida));
+    selIng.innerHTML = opts.map(([k,v])=>`<option value="${k}">${v.tipo} ${v.medida} – ${v.deposito==='RUTA7'?'Ruta 7':'Steel'}</option>`).join('');
+  }
+
+  let html = '';
+  ['UPN','IPN','PW'].forEach(tipo=>{
+    if(!grupos[tipo].length) return;
+    html += '<div class="stock-group"><div class="card">';
+    grupos[tipo].forEach(([k,v])=>{
+      const barrasHtml = (v.barras||[]).map(b=>{
+        const c = parseInt(b.cant)||0;
+        const cls = c===0?'cero':c<=3?'bajo':'ok';
+        return `<div class="barra-chip ${cls}"><span class="cant-num">${c}u</span><span style="color:var(--text-hint)">×</span><span>${b.long}</span></div>`;
+      }).join('') || '<span style="font-size:12px;color:var(--text-hint);">Sin stock</span>';
+      html += `<div class="stock-row">
+        <div>
+          <div class="medida-label"><span class="badge-tipo badge-${tipo}">${tipo}</span><span class="medida-num">${v.medida}</span></div>
+          <div class="dep-label">${v.deposito==='RUTA7'?'Ruta 7':'Steel'}</div>
+        </div>
+        <div class="barras-wrap">${barrasHtml}</div>
+        <div class="edit-actions">
+          <button class="btn-xs btn-xs-edit" onclick="abrirEditar('${k}')">✏️ Editar</button>
+          <button class="btn-xs btn-xs-rm"   onclick="eliminar('${k}')">🗑</button>
+        </div>
+      </div>`;
+    });
+    html += '</div></div>';
+  });
+  cont.innerHTML = html || '<div class="empty">Sin perfiles. Usá "Agregar perfil".</div>';
+};
+
+// ── RENDER PENDIENTES (stock admin) ───────────────────────────────────────
+window.renderPending = () => {
+  const cont = document.getElementById('pending-lista');
+  if(!cont) return;
+  const items = Object.entries(pendingData);
+  if(!items.length){ cont.innerHTML='<div class="empty">No hay pedidos pendientes de confirmación.</div>'; return; }
+  items.sort((a,b)=>a[1].ts>b[1].ts?1:-1);
+  cont.innerHTML = items.map(([k,p])=>`
+    <div class="pending-card">
+      <div class="pending-header">⏳ Pedido de ventas</div>
+      <div class="pending-row">
+        <div class="pending-info">
+          <div class="pending-title">${p.perfilLabel}</div>
+          <div class="pending-sub">${p.cant} barra${p.cant>1?'s':''} × ${p.long} — ${fechaStr(p.ts)}</div>
+          ${p.nota?`<div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">📝 ${p.nota}</div>`:''}
+        </div>
+        <div class="pending-actions">
+          <button class="btn-reject"  onclick="rechazarVenta('${k}')">✕ Rechazar</button>
+          <button class="btn-confirm" onclick="confirmarDescuento('${k}')">✓ Confirmar</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+};
+
+// ── VENTA: VENTAS SELECCIONA ──────────────────────────────────────────────
+window.abrirVenta = (perfilKey, long, cantMax) => {
+  if(cantMax <= 0) return;
+  ventaCtx = {perfilKey, long, cantMax};
+  const v = stockData[perfilKey];
+  document.getElementById('mv-titulo').textContent = `Vender ${v.tipo} ${v.medida}`;
+  document.getElementById('mv-sub').textContent    = `Barras de ${long} — hay ${cantMax} disponible${cantMax!==1?'s':''}`;
+  document.getElementById('mv-cant').value = 1;
+  document.getElementById('mv-cant').max   = cantMax;
+  document.getElementById('mv-nota').value = '';
+  document.getElementById('err-mv').style.display = 'none';
+  document.getElementById('modal-vender').style.display = 'flex';
+};
+
+window.confirmarVenta = async () => {
+  const cant = parseInt(document.getElementById('mv-cant').value)||0;
+  const nota = document.getElementById('mv-nota').value.trim();
+  if(cant<1||cant>ventaCtx.cantMax){ document.getElementById('err-mv').style.display='block'; return; }
+  const v = stockData[ventaCtx.perfilKey];
+  await push(ref(db,'ventas_pendientes'),{
+    perfilKey: ventaCtx.perfilKey,
+    perfilLabel: `${v.tipo} ${v.medida} (${v.deposito==='RUTA7'?'Ruta 7':'Steel'})`,
+    long: ventaCtx.long,
+    cant, nota, ts: ts()
+  });
+  cerrarModal('modal-vender');
+  // Feedback visual
+  const msg = document.createElement('div');
+  msg.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a56db;color:white;border-radius:8px;padding:12px 20px;font-size:13px;font-weight:600;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,0.2);';
+  msg.textContent='✓ Pedido enviado a stock para confirmación';
+  document.body.appendChild(msg);
+  setTimeout(()=>msg.remove(),3000);
+};
+
+// ── VENTA: STOCK CONFIRMA / RECHAZA ──────────────────────────────────────
+window.confirmarDescuento = async (key) => {
+  const p = pendingData[key];
+  if(!p) return;
+  const v = stockData[p.perfilKey];
+  if(!v){ await fbRemove('ventas_pendientes/'+key); return; }
+  let barras = [...(v.barras||[])];
+  const idx = barras.findIndex(b=>b.long===p.long);
+  if(idx>=0){
+    barras[idx].cant = Math.max(0,(parseInt(barras[idx].cant)||0)-p.cant);
+    if(barras[idx].cant===0) barras.splice(idx,1);
+  }
+  await fbSet('stock_perfiles/'+p.perfilKey+'/barras', barras);
+  await push(ref(db,'movimientos_stock'),{
+    tipo:'venta', perfilKey:p.perfilKey, perfilLabel:p.perfilLabel,
+    long:p.long, cant:p.cant, nota:p.nota||'', ts:ts()
+  });
+  await fbRemove('ventas_pendientes/'+key);
+};
+
+window.rechazarVenta = async (key) => {
+  if(!confirm('¿Rechazar este pedido de ventas?')) return;
+  await push(ref(db,'movimientos_stock'),{
+    tipo:'ajuste', perfilKey:pendingData[key]?.perfilKey||'', perfilLabel:pendingData[key]?.perfilLabel||'',
+    long:pendingData[key]?.long||'', cant:0, nota:'Pedido rechazado por stock', ts:ts()
+  });
+  await fbRemove('ventas_pendientes/'+key);
+};
+
+// ── INGRESO ───────────────────────────────────────────────────────────────
+window.abrirIngreso = () => {
+  document.getElementById('ing-long').value='';
+  document.getElementById('ing-cant').value='1';
+  document.getElementById('ing-nota').value='';
+  document.getElementById('err-ing').style.display='none';
+  document.getElementById('modal-ingreso').style.display='flex';
+};
+window.confirmarIngreso = async () => {
+  const key  = document.getElementById('ing-perfil').value;
+  const long = document.getElementById('ing-long').value.trim();
+  const cant = parseInt(document.getElementById('ing-cant').value)||0;
+  const nota = document.getElementById('ing-nota').value.trim();
+  if(!key||!long||cant<1){ document.getElementById('err-ing').style.display='block'; return; }
+  const v = stockData[key];
+  if(!v){ document.getElementById('err-ing').style.display='block'; return; }
+  let barras = [...(v.barras||[])];
+  const idx = barras.findIndex(b=>b.long===long);
+  if(idx>=0) barras[idx].cant=(parseInt(barras[idx].cant)||0)+cant;
+  else barras.push({long,cant});
+  await fbSet('stock_perfiles/'+key+'/barras',barras);
+  await push(ref(db,'movimientos_stock'),{
+    tipo:'ingreso', perfilKey:key, perfilLabel:`${v.tipo} ${v.medida} (${v.deposito==='RUTA7'?'Ruta 7':'Steel'})`,
+    long, cant, nota, ts:ts()
+  });
+  cerrarModal('modal-ingreso');
+};
+
+// ── EDITAR BARRAS ─────────────────────────────────────────────────────────
+window.abrirEditar = key => {
+  editKey = key;
+  const v = stockData[key];
+  document.getElementById('mb-titulo').textContent=`Editar: ${v.tipo} ${v.medida} – ${v.deposito==='RUTA7'?'Ruta 7':'Steel'}`;
+  document.getElementById('err-barras').style.display='none';
+  const cont = document.getElementById('blines');
+  cont.innerHTML = (v.barras||[]).map((b,i)=>`
+    <div class="bline" id="bl-${i}">
+      <span style="font-size:12px;color:var(--text-secondary);width:68px;">Longitud:</span>
+      <input type="text"   value="${b.long}" placeholder="Ej: 12m" style="width:85px;padding:5px 8px;font-size:13px;" />
+      <span style="font-size:12px;color:var(--text-secondary);">Cant:</span>
+      <input type="number" value="${b.cant}" min="0" style="width:60px;padding:5px 8px;font-size:13px;text-align:center;" />
+      <button class="btn-xs btn-xs-rm" onclick="this.closest('.bline').remove()">✕</button>
+    </div>`).join('');
+  document.getElementById('modal-barras').style.display='flex';
+};
+window.addBline = () => {
+  const cont = document.getElementById('blines');
+  const div  = document.createElement('div');
+  div.className='bline'; div.id='bl-'+Date.now();
+  div.innerHTML=`<span style="font-size:12px;color:var(--text-secondary);width:68px;">Longitud:</span>
+    <input type="text" placeholder="Ej: 6m" style="width:85px;padding:5px 8px;font-size:13px;" />
+    <span style="font-size:12px;color:var(--text-secondary);">Cant:</span>
+    <input type="number" value="1" min="0" style="width:60px;padding:5px 8px;font-size:13px;text-align:center;" />
+    <button class="btn-xs btn-xs-rm" onclick="this.closest('.bline').remove()">✕</button>`;
+  cont.appendChild(div);
+};
+window.guardarBarras = async () => {
+  const barras=[];
+  document.querySelectorAll('#blines .bline').forEach(line=>{
+    const ins=line.querySelectorAll('input');
+    const long=ins[0].value.trim(), cant=parseInt(ins[1].value)||0;
+    if(long&&cant>0) barras.push({long,cant});
+  });
+  await fbSet('stock_perfiles/'+editKey+'/barras',barras);
+  await push(ref(db,'movimientos_stock'),{
+    tipo:'ajuste', perfilKey:editKey, perfilLabel:stockData[editKey]?.tipo+' '+stockData[editKey]?.medida,
+    long:'—', cant:0, nota:'Edición manual de stock', ts:ts()
+  });
+  cerrarModal('modal-barras');
+};
+
+// ── AGREGAR / ELIMINAR PERFIL ─────────────────────────────────────────────
+window.abrirAgregar = () => {
+  document.getElementById('ag-medida').value='';
+  document.getElementById('err-ag').style.display='none';
+  document.getElementById('modal-agregar').style.display='flex';
+};
+window.confirmarAgregar = async () => {
+  const tipo=document.getElementById('ag-tipo').value;
+  const medida=document.getElementById('ag-medida').value.trim();
+  const dep=document.getElementById('ag-dep').value;
+  if(!medida){ document.getElementById('err-ag').style.display='block'; return; }
+  const key=`${tipo}-${medida}-${dep}`;
+  await fbSet('stock_perfiles/'+key,{tipo,medida,deposito:dep,barras:[]});
+  cerrarModal('modal-agregar');
+};
+window.eliminar = async key => {
+  if(!confirm('¿Eliminar este perfil del catálogo?')) return;
+  await fbRemove('stock_perfiles/'+key);
+};
+
+// ── MOVIMIENTOS ───────────────────────────────────────────────────────────
+window.renderMov = async () => {
+  const cont=document.getElementById('mov-lista');
+  if(!cont) return;
+  cont.innerHTML='<div class="loading">Cargando...</div>';
+  const snap=await get(ref(db,'movimientos_stock'));
+  if(!snap.exists()){ cont.innerHTML='<div class="empty">Sin movimientos registrados.</div>'; return; }
+  let items=Object.values(snap.val());
+  const ft=document.getElementById('filtro-mov-tipo')?.value||'all';
+  if(ft!=='all') items=items.filter(x=>x.tipo===ft);
+  items.sort((a,b)=>b.ts>a.ts?1:-1);
+  if(!items.length){ cont.innerHTML='<div class="empty">Sin movimientos para este filtro.</div>'; return; }
+  const icon={venta:'📤',ingreso:'📥',ajuste:'✏️'};
+  const cls={venta:'mov-venta',ingreso:'mov-ingreso',ajuste:'mov-ajuste'};
+  const lbl={venta:'Venta',ingreso:'Ingreso',ajuste:'Ajuste'};
+  cont.innerHTML=items.slice(0,100).map(x=>`
+    <div class="mov-row">
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:13px;">${x.perfilLabel||x.perfilKey}</div>
+        <div style="font-size:12px;color:var(--text-secondary);">${x.long&&x.long!=='—'?(x.cant?(x.tipo==='ajuste'?'→ '+x.cant+' u':'×'+x.cant+' u – '+x.long):x.long):''}${x.nota?' · '+x.nota:''}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0;">
+        <span class="mov-badge ${cls[x.tipo]||'mov-ajuste'}">${icon[x.tipo]||'✏️'} ${lbl[x.tipo]||x.tipo}</span>
+        <div style="font-size:11px;color:var(--text-hint);margin-top:3px;">${fechaStr(x.ts)}</div>
+      </div>
+    </div>`).join('');
+};
+
+// ── TABS ──────────────────────────────────────────────────────────────────
+window.switchTab = (tabId, el) => {
+  ['tab-stock','tab-pending','tab-mov','tab-config'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display='none'; });
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(tabId).style.display='block';
+  el.classList.add('active');
+  if(tabId==='tab-pending') renderPending();
+  if(tabId==='tab-mov')     renderMov();
+};
+
+// ── CONFIG ────────────────────────────────────────────────────────────────
+window.cambiarPass = async rol => {
+  const v=document.getElementById("np-"+rol).value;
+  if(v.length<4) return;
+  await fbSet("cfg_stock/pass"+rol.charAt(0).toUpperCase()+rol.slice(1), v);
+  if(rol==="stock") _passStock=v; else _passVentas=v;
+  document.getElementById("np-"+rol).value="";
+  const ok=document.getElementById("ok-"+rol); ok.style.display="block"; setTimeout(()=>ok.style.display="none",2500);
+};
+window.pedirReset = () => {
+  document.getElementById('pin-reset').value='';
+  document.getElementById('err-reset').style.display='none';
+  document.getElementById('modal-reset').style.display='flex';
+};
+window.confirmarReset = async () => {
+  if(document.getElementById('pin-reset').value!=='1998'){ document.getElementById('err-reset').style.display='block'; return; }
+  await fbRemove('stock_perfiles');
+  await fbRemove('movimientos_stock');
+  await fbRemove('ventas_pendientes');
+  cerrarModal('modal-reset');
+  alert('Sistema reseteado. Recargá la página.');
+};
+
+// ── MODAL UTILS ───────────────────────────────────────────────────────────
+window.cerrarModal = id => document.getElementById(id).style.display='none';
+</script>
+</body>
+</html>
