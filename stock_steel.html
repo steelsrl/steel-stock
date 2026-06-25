@@ -296,10 +296,15 @@
         </div>
         <p class="inline-ok" id="ok-ventas">✓ Guardada.</p>
       </div>
+      <div class="card card-pad" style="border-color:var(--danger-border);margin-bottom:0.75rem;">
+        <div style="font-size:13px;font-weight:600;color:var(--danger);margin-bottom:6px;">⚠️ Resetear stock</div>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Borra todos los perfiles y cantidades. Los movimientos se conservan.</p>
+        <button class="btn-danger" onclick="pedirReset('stock')">Resetear stock</button>
+      </div>
       <div class="card card-pad" style="border-color:var(--danger-border);">
-        <div style="font-size:13px;font-weight:600;color:var(--danger);margin-bottom:6px;">⚠️ Resetear sistema</div>
-        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Borra todo el stock y movimientos. No se puede deshacer.</p>
-        <button class="btn-danger" onclick="pedirReset()">Resetear todo</button>
+        <div style="font-size:13px;font-weight:600;color:var(--danger);margin-bottom:6px;">⚠️ Resetear movimientos</div>
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">Borra el historial de movimientos. El stock actual se conserva.</p>
+        <button class="btn-danger" onclick="pedirReset('movimientos')">Resetear movimientos</button>
       </div>
     </div>
   </div>
@@ -380,13 +385,14 @@
 <!-- MODAL: RESET -->
 <div id="modal-reset" class="modal-overlay" style="display:none;">
   <div class="modal-box">
-    <div class="modal-title">⚠️ Resetear sistema</div>
-    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;">Se borrará <strong>todo el stock y los movimientos</strong>. No se puede deshacer.</p>
-    <input type="password" id="pin-reset" placeholder="PIN de confirmación" inputmode="numeric" maxlength="4" />
-    <p class="msg-err" id="err-reset">PIN incorrecto.</p>
+    <div class="modal-title" id="reset-titulo">⚠️ Resetear</div>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px;" id="reset-desc">—</p>
+    <label>Contraseña de stock</label>
+    <input type="password" id="pin-reset" placeholder="Contraseña" />
+    <p class="msg-err" id="err-reset">Contraseña incorrecta.</p>
     <div class="modal-btns">
       <button class="btn-secondary" onclick="cerrarModal('modal-reset')">Cancelar</button>
-      <button style="flex:1;padding:10px;background:var(--danger);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;" onclick="confirmarReset()">Borrar todo</button>
+      <button style="flex:1;padding:10px;background:var(--danger);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;" onclick="confirmarReset()">Confirmar</button>
     </div>
   </div>
 </div>
@@ -891,18 +897,34 @@ window.cambiarPass = async rol => {
   document.getElementById("np-"+rol).value="";
   const ok=document.getElementById("ok-"+rol); ok.style.display="block"; setTimeout(()=>ok.style.display="none",2500);
 };
-window.pedirReset = () => {
+let _resetTarget = null;
+window.pedirReset = (target) => {
+  _resetTarget = target;
   document.getElementById('pin-reset').value='';
   document.getElementById('err-reset').style.display='none';
+  if(target==='stock'){
+    document.getElementById('reset-titulo').textContent='⚠️ Resetear stock';
+    document.getElementById('reset-desc').textContent='Se borrarán todos los perfiles y cantidades. Los movimientos se conservan. No se puede deshacer.';
+  } else {
+    document.getElementById('reset-titulo').textContent='⚠️ Resetear movimientos';
+    document.getElementById('reset-desc').textContent='Se borrará todo el historial de movimientos. El stock actual se conserva. No se puede deshacer.';
+  }
   document.getElementById('modal-reset').style.display='flex';
 };
 window.confirmarReset = async () => {
-  if(document.getElementById('pin-reset').value!=='1998'){ document.getElementById('err-reset').style.display='block'; return; }
-  await fbRemove('stock_perfiles');
-  await fbRemove('movimientos_stock');
-  await fbRemove('ventas_pendientes');
-  cerrarModal('modal-reset');
-  alert('Sistema reseteado. Recargá la página.');
+  if(document.getElementById('pin-reset').value !== getPassStock()){
+    document.getElementById('err-reset').style.display='block'; return;
+  }
+  if(_resetTarget==='stock'){
+    await fbRemove('stock_perfiles');
+    await fbRemove('ventas_pendientes');
+    cerrarModal('modal-reset');
+    alert('Stock reseteado. Recargá la página.');
+  } else {
+    await fbRemove('movimientos_stock');
+    cerrarModal('modal-reset');
+    alert('Movimientos borrados correctamente.');
+  }
 };
 
 // ── MODAL UTILS ───────────────────────────────────────────────────────────
